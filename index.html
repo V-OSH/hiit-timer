@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="apple-touch-icon" sizes="180x180" href="ico/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="ico/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="ico/favicon-16x16.png">
+  <link rel="manifest" href="ico/site.webmanifest">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0a0f">
+  <meta name="description" content="HIIT Timer - A PWA workout timer for High-Intensity Interval Training">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HIIT Timer">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>HIIT Timer</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="lucide.min.js"></script>
+</head>
+<body>
+  <div class="container" id="main-content">
+    <div class="title">HIIT Timer</div>
+    <div class="timer-display">
+      <svg class="progress-ring" width="360" height="360">
+        <circle class="progress-ring-circle background-circle" 
+                r="160" cx="180" cy="180"></circle>
+        <circle class="progress-ring-circle progress-circle" 
+                r="160" cx="180" cy="180"
+                stroke-dasharray="1005" 
+                stroke-dashoffset="1005"></circle>
+      </svg>
+      <div class="timer-info">
+        <div class="status" id="status">Ready</div>
+        <div class="time" id="time">30</div>
+        <div class="round-info" id="round-info">1/8</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="play-btn" id="play-btn" style="display: none;" aria-label="Start timer">
+        <i data-lucide="play"></i>
+      </button>
+      <button class="pause-btn" id="pause-btn" style="display: none;" aria-label="Pause timer">
+        <i data-lucide="pause"></i>
+      </button>
+      <button class="reset-btn" id="reset-btn" aria-label="Reset timer">
+        <i data-lucide="rotate-ccw"></i>
+      </button>
+    </div>
+
+    <div class="settings-toggle" id="settings-toggle">
+      <button class="settings-btn" id="settings-btn" aria-label="Toggle settings">
+        <i data-lucide="settings"></i>
+      </button>
+    </div>
+
+    <div class="settings" id="settings-panel" style="display: none;">
+      <div class="setting-row">
+        <span class="setting-label">Work Time</span>
+        <div class="setting-controls">
+          <button class="setting-btn" id="work-dec" aria-label="Decrease work time">-</button>
+          <span class="setting-value" id="work-time">20</span>
+          <button class="setting-btn" id="work-inc" aria-label="Increase work time">+</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-label">Rest Time</span>
+        <div class="setting-controls">
+          <button class="setting-btn" id="rest-dec" aria-label="Decrease rest time">-</button>
+          <span class="setting-value" id="rest-time">10</span>
+          <button class="setting-btn" id="rest-inc" aria-label="Increase rest time">+</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <span class="setting-label">Rounds</span>
+        <div class="setting-controls">
+          <button class="setting-btn" id="rounds-dec" aria-label="Decrease rounds">-</button>
+          <span class="setting-value" id="rounds">8</span>
+          <button class="setting-btn" id="rounds-inc" aria-label="Increase rounds">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="presets" id="presets-container" style="display: none;">
+      <div class="setting-row">
+        <span class="setting-label">Presets</span>
+        <div class="setting-controls">
+          <select id="presets-select" aria-label="Select preset">
+          </select>
+          <button class="setting-btn" id="save-preset-btn" aria-label="Save preset"><i data-lucide="save"></i></button>
+          <button class="setting-btn" id="delete-preset-btn" aria-label="Delete preset"><i data-lucide="trash-2"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Timer states
+    const TimerState = {
+      READY: 'ready',
+      WORK: 'work',
+      REST: 'rest',
+      COMPLETED: 'completed'
+    };
+
+    // Timer variables
+    let currentState = TimerState.READY;
+    let currentTime = 10; // Ready time
+    let currentRound = 1;
+    let totalRounds = 8;
+    let workTime = 20;
+    let restTime = 10;
+    let timerInterval = null;
+    let isRunning = false;
+    let audioContext = null;
+
+    // DOM elements
+    const timeElement = document.getElementById('time');
+    const statusElement = document.getElementById('status');
+    const roundElement = document.getElementById('round-info');
+    const playBtn = document.getElementById('play-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const settingsBtn = document.getElementById('settings-btn');
+    const settingsPanel = document.getElementById('settings-panel');
+    const progressCircle = document.querySelector('.progress-circle');
+    const timerDisplay = document.querySelector('.timer-display');
+
+    // Setting elements
+    const workTimeElement = document.getElementById('work-time');
+    const restTimeElement = document.getElementById('rest-time');
+    const roundsElement = document.getElementById('rounds');
+    const workDecBtn = document.getElementById('work-dec');
+    const workIncBtn = document.getElementById('work-inc');
+    const restDecBtn = document.getElementById('rest-dec');
+    const restIncBtn = document.getElementById('rest-inc');
+    const roundsDecBtn = document.getElementById('rounds-dec');
+    const roundsIncBtn = document.getElementById('rounds-inc');
+
+    // Presets elements
+    const presetsContainer = document.getElementById('presets-container');
+    const presetsSelect = document.getElementById('presets-select');
+    const savePresetBtn = document.getElementById('save-preset-btn');
+    const deletePresetBtn = document.getElementById('delete-preset-btn');
+
+    // Initialize audio context
+    function initAudio() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    // Play gentle chime sound
+    function playChime(frequency1, frequency2, duration = 300) {
+      if (!audioContext) return;
+      
+      const oscillator1 = audioContext.createOscillator();
+      const oscillator2 = audioContext.createOscillator();
+      const gainNode1 = audioContext.createGain();
+      const gainNode2 = audioContext.createGain();
+      const masterGain = audioContext.createGain();
+      
+      oscillator1.connect(gainNode1);
+      oscillator2.connect(gainNode2);
+      gainNode1.connect(masterGain);
+      gainNode2.connect(masterGain);
+      masterGain.connect(audioContext.destination);
+      
+      oscillator1.type = 'sine';
+      oscillator2.type = 'sine';
+      oscillator1.frequency.value = frequency1;
+      oscillator2.frequency.value = frequency2;
+      
+      gainNode1.gain.value = 0.2;
+      gainNode2.gain.value = 0.2;
+      masterGain.gain.value = 0.3;
+      
+      // Create gentle fade out
+      masterGain.gain.setValueAtTime(0.3, audioContext.currentTime);
+      masterGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration/1000);
+      
+      oscillator1.start();
+      oscillator2.start();
+      
+      setTimeout(() => {
+        oscillator1.stop();
+        oscillator2.stop();
+      }, duration);
+    }
+
+    // Play work start sound (energetic)
+    function playWorkSound() {
+      initAudio(); // Ensure audio context is initialized
+      playChime(523.25, 659.25, 400); // C5 and E5
+    }
+
+    // Play rest start sound (calm)
+    function playRestSound() {
+      initAudio(); // Ensure audio context is initialized
+      playChime(392.00, 493.88, 500); // G4 and B4
+    }
+
+    // Play ready start sound
+    function playReadySound() {
+      initAudio(); // Ensure audio context is initialized
+      playChime(329.63, 392.00, 300); // E4 and G4
+    }
+
+    // Play completion sound
+    function playCompletionSound() {
+      initAudio(); // Ensure audio context is initialized
+      
+      // Play pleasant completion melody
+      playChime(523.25, 659.25, 200); // C5 and E5
+      setTimeout(() => playChime(587.33, 739.99, 200), 250); // D5 and F#5
+      setTimeout(() => playChime(659.25, 830.61, 400), 500); // E5 and G#5
+    }
+
+    function playBeepSound() {
+      initAudio();
+      playChime(880, 880, 100);
+    }
+
+    function playEndSound() {
+      initAudio();
+      playChime(440, 440, 200);
+    }
+
+    // Initialize progress ring
+    const radius = 160;
+    const circumference = 2 * Math.PI * radius;
+    progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+    progressCircle.style.strokeDashoffset = circumference;
+
+    // Update progress ring
+    function updateProgress(percent) {
+      const offset = circumference - (percent / 100) * circumference;
+      progressCircle.style.strokeDashoffset = offset;
+    }
+
+    // Update display
+    function updateDisplay() {
+      timeElement.textContent = currentTime;
+      roundElement.textContent = `${currentRound}/${totalRounds}`;
+
+      // Update state display and styles
+      timerDisplay.className = 'timer-display';
+      switch (currentState) {
+        case TimerState.READY:
+          statusElement.textContent = 'Ready';
+          timerDisplay.classList.add('ready');
+          updateProgress(100 - (currentTime / 10) * 100);
+          break;
+        case TimerState.WORK:
+          statusElement.textContent = 'Work';
+          timerDisplay.classList.add('work');
+          updateProgress(100 - (currentTime / workTime) * 100);
+          break;
+        case TimerState.REST:
+          statusElement.textContent = 'Rest';
+          timerDisplay.classList.add('rest');
+          updateProgress(100 - (currentTime / restTime) * 100);
+          break;
+        case TimerState.COMPLETED:
+          statusElement.textContent = 'Complete';
+          timeElement.textContent = '0';
+          updateProgress(100);
+          // Ensure the progress circle is fully visible
+          progressCircle.style.strokeDashoffset = '0';
+          break;
+      }
+
+      // Show/hide play and pause buttons based on timer state
+      if (currentState === TimerState.COMPLETED) {
+        playBtn.style.display = 'flex';
+        pauseBtn.style.display = 'none';
+      } else {
+        playBtn.style.display = isRunning ? 'none' : 'flex';
+        pauseBtn.style.display = isRunning ? 'flex' : 'none';
+      }
+    }
+
+    // Timer logic
+    function tick() {
+      if (!isRunning) return;
+
+      currentTime--;
+      updateDisplay();
+
+      if (currentTime > 0 && currentTime <= 3) {
+        playBeepSound();
+      }
+
+      if (currentTime <= 0) {
+        switch (currentState) {
+          case TimerState.READY:
+            currentState = TimerState.WORK;
+            currentTime = workTime;
+            playWorkSound(); // Work start sound
+            break;
+          case TimerState.WORK:
+            playEndSound(); // Work end sound
+            if (currentRound >= totalRounds) {
+              currentState = TimerState.COMPLETED;
+              stopTimer();
+              playCompletionSound(); // Completion sound
+            } else {
+              currentState = TimerState.REST;
+              currentTime = restTime;
+              playRestSound(); // Rest start sound
+            }
+            break;
+          case TimerState.REST:
+            playEndSound(); // Rest end sound
+            currentRound++;
+            currentState = TimerState.WORK;
+            currentTime = workTime;
+            playWorkSound(); // Work start sound
+            break;
+        }
+        updateDisplay();
+      }
+    }
+
+    // Start timer
+    function startTimer() {
+      if (isRunning) return;
+      isRunning = true;
+      timerInterval = setInterval(tick, 1000);
+    }
+
+    // Pause timer
+    function pauseTimer() {
+      isRunning = false;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    // Stop timer
+    function stopTimer() {
+      isRunning = false;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    // Reset timer
+    function resetTimer() {
+      stopTimer();
+      currentState = TimerState.READY;
+      currentTime = 10;
+      currentRound = 1;
+      updateDisplay();
+    }
+
+    // Setting control functions
+    function updateWorkTime(value) {
+      workTime = Math.max(5, Math.min(300, value));
+      workTimeElement.textContent = workTime;
+      saveSettings();
+    }
+
+    function updateRestTime(value) {
+      restTime = Math.max(5, Math.min(300, value));
+      restTimeElement.textContent = restTime;
+      saveSettings();
+    }
+
+    function updateRounds(value) {
+      totalRounds = Math.max(1, Math.min(20, value));
+      roundsElement.textContent = totalRounds;
+      roundElement.textContent = `${currentRound}/${totalRounds}`;
+      saveSettings();
+    }
+
+    // Save settings to localStorage
+    function saveSettings() {
+      const settings = {
+        workTime: workTime,
+        restTime: restTime,
+        totalRounds: totalRounds
+      };
+      localStorage.setItem('hiitTimerSettings', JSON.stringify(settings));
+    }
+
+    // Load settings from localStorage
+    function loadSettings() {
+      const savedSettings = localStorage.getItem('hiitTimerSettings');
+      if (savedSettings) {
+        const settings = JSON.parse(savedSettings);
+        workTime = settings.workTime;
+        restTime = settings.restTime;
+        totalRounds = settings.totalRounds;
+
+        // Update UI
+        workTimeElement.textContent = workTime;
+        restTimeElement.textContent = restTime;
+        roundsElement.textContent = totalRounds;
+      }
+    }
+
+    // Preset functions
+    function savePreset() {
+      const selectedPresetName = presetsSelect.value;
+      const presetName = prompt('Enter preset name:', selectedPresetName);
+
+      if (!presetName) return; // User cancelled
+
+      if (presetName === 'Tabata') {
+        alert("You cannot modify the default Tabata preset. Please save with a different name.");
+        return;
+      }
+
+      let presets = JSON.parse(localStorage.getItem('hiitTimerPresets')) || [];
+      const existingPresetIndex = presets.findIndex(p => p.name === presetName);
+
+      const presetData = {
+        name: presetName,
+        workTime: workTime,
+        restTime: restTime,
+        totalRounds: totalRounds
+      };
+
+      if (existingPresetIndex > -1) {
+        presets[existingPresetIndex] = presetData;
+      } else {
+        presets.push(presetData);
+      }
+
+      localStorage.setItem('hiitTimerPresets', JSON.stringify(presets));
+      loadPresets();
+      presetsSelect.value = presetName;
+    }
+
+    function loadPresets() {
+      const presets = JSON.parse(localStorage.getItem('hiitTimerPresets')) || [];
+      presetsSelect.innerHTML = '<option value="">Select a preset</option>';
+      // Add default Tabata preset if it doesn't exist
+      if (!presets.find(p => p.name === 'Tabata')) {
+        presets.unshift({ name: 'Tabata', workTime: 20, restTime: 10, totalRounds: 8 });
+      }
+      presets.forEach(preset => {
+        const option = document.createElement('option');
+        option.value = preset.name;
+        option.textContent = preset.name;
+        presetsSelect.appendChild(option);
+      });
+    }
+
+    function deletePreset() {
+      const selectedPreset = presetsSelect.value;
+      if (!selectedPreset) return;
+
+      if (selectedPreset === 'Tabata') {
+        alert("You cannot delete the default Tabata preset.");
+        return;
+      }
+
+      if (confirm(`Are you sure you want to delete the "${selectedPreset}" preset?`)) {
+        let presets = JSON.parse(localStorage.getItem('hiitTimerPresets')) || [];
+        presets = presets.filter(p => p.name !== selectedPreset);
+        localStorage.setItem('hiitTimerPresets', JSON.stringify(presets));
+        loadPresets();
+      }
+    }
+
+    function applyPreset() {
+      const selectedPresetName = presetsSelect.value;
+      let presets = JSON.parse(localStorage.getItem('hiitTimerPresets')) || [];
+      // Add default Tabata preset if it doesn't exist in storage, so it can be applied.
+      if (!presets.find(p => p.name === 'Tabata')) {
+        presets.unshift({ name: 'Tabata', workTime: 20, restTime: 10, totalRounds: 8 });
+      }
+      const selectedPreset = presets.find(p => p.name === selectedPresetName);
+      if (selectedPreset) {
+        updateWorkTime(selectedPreset.workTime);
+        updateRestTime(selectedPreset.restTime);
+        updateRounds(selectedPreset.totalRounds);
+        resetTimer();
+      }
+    }
+
+    // Event listeners
+    playBtn.addEventListener('click', () => {
+      initAudio(); // Initialize audio on user gesture
+      if (currentState === TimerState.COMPLETED) {
+        resetTimer();
+      }
+      startTimer();
+      // Play start sound if starting from ready state
+      if (currentState === TimerState.READY && !isRunning) {
+        playReadySound();
+      }
+      updateDisplay();
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      pauseTimer();
+      updateDisplay();
+    });
+
+    resetBtn.addEventListener('click', resetTimer);
+
+    settingsBtn.addEventListener('click', () => {
+      if (settingsPanel.style.display === 'none') {
+        settingsPanel.style.display = 'block';
+        document.getElementById('presets-container').style.display = 'block';
+      } else {
+        settingsPanel.style.display = 'none';
+        document.getElementById('presets-container').style.display = 'none';
+      }
+    });
+
+    workDecBtn.addEventListener('click', () => updateWorkTime(workTime - 5));
+    workIncBtn.addEventListener('click', () => updateWorkTime(workTime + 5));
+    restDecBtn.addEventListener('click', () => updateRestTime(restTime - 5));
+    restIncBtn.addEventListener('click', () => updateRestTime(restTime + 5));
+    roundsDecBtn.addEventListener('click', () => updateRounds(totalRounds - 1));
+    roundsIncBtn.addEventListener('click', () => updateRounds(totalRounds + 1));
+
+    savePresetBtn.addEventListener('click', savePreset);
+    deletePresetBtn.addEventListener('click', deletePreset);
+    presetsSelect.addEventListener('change', applyPreset);
+
+    // Load settings and initialize display
+    loadSettings();
+    loadPresets();
+    updateDisplay();
+    lucide.createIcons();
+  </script>
+</body>
+</html>

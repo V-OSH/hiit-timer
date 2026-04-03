@@ -1,0 +1,316 @@
+/* ===== HIIT Timer Styles - Sophisticated Athletic Theme ===== */
+
+/* CSS Variables - Vibrant orange work state with reduced saturation soft tones */
+:root {
+    --hiit-bg: #0d0d10;
+    --hiit-surface: #1a1a1f;
+    --hiit-surface-hover: #24242b;
+    --hiit-border: #32323a;
+    --hiit-border-light: #4a4a52;
+    --hiit-text: #e8e8e0;
+    --hiit-text-muted: #a0a098;
+    --hiit-text-dim: #6a6a62;
+    --hiit-work: #ff6b35;
+    --hiit-rest: #81C784;
+    --hiit-ready: #c9b58a;
+    --hiit-bg-circle: #1f1f26;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--hiit-bg);
+    font-family: 'Oxanium', sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    color: var(--hiit-text);
+}
+
+.container {
+    text-align: center;
+    width: 100%;
+    max-width: 500px;
+    padding: 20px;
+    margin: 0 auto;
+}
+
+.title {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: var(--hiit-work);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.timer-display {
+    position: relative;
+    width: 100%;
+    max-width: 360px;
+    height: 360px;
+    margin: 0 auto 30px;
+}
+
+.progress-ring {
+    transform: rotate(-90deg);
+}
+
+.progress-ring-circle {
+    transition: stroke-dashoffset 1s linear;
+    stroke-width: 24;
+    fill: transparent;
+}
+
+.background-circle {
+    stroke: var(--hiit-bg-circle);
+}
+
+.progress-circle {
+    stroke: var(--hiit-work);
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 8px rgba(255, 107, 53, 0.4));
+}
+
+.work .progress-circle {
+    stroke: var(--hiit-work);
+}
+
+.rest .progress-circle {
+    stroke: var(--hiit-rest);
+}
+
+.ready .progress-circle {
+    stroke: var(--hiit-ready);
+}
+
+.timer-info {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
+    text-align: center;
+}
+
+.status {
+    font-size: 32px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+    color: var(--hiit-work);
+}
+
+.work .status {
+    color: var(--hiit-work);
+}
+
+.rest .status {
+    color: var(--hiit-rest);
+}
+
+.ready .status {
+    color: var(--hiit-ready);
+}
+
+.time {
+    font-size: 144px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 10px;
+    color: var(--hiit-work);
+}
+
+.work .time {
+    color: var(--hiit-work);
+}
+
+.rest .time {
+    color: var(--hiit-rest);
+}
+
+.ready .time {
+    color: var(--hiit-ready);
+}
+
+.round-info {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--hiit-text-dim);
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin-top: 30px;
+}
+
+button {
+    background-color: var(--hiit-surface);
+    color: var(--hiit-text);
+    border: 2px solid var(--hiit-border);
+    border-radius: 50%;
+    width: 80px;
+    height: 80px;
+    font-size: 24px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Oxanium', sans-serif;
+}
+
+button:hover {
+    background-color: var(--hiit-surface-hover);
+    border-color: var(--hiit-border-light);
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.1);
+}
+
+button:active {
+    background-color: var(--hiit-surface);
+    border-color: var(--hiit-border);
+}
+
+.play-btn {
+    background-color: var(--hiit-work);
+    border-color: var(--hiit-work);
+    box-shadow: 0 0 12px rgba(255, 107, 53, 0.3);
+}
+
+.play-btn:hover {
+    box-shadow: 0 0 20px rgba(255, 107, 53, 0.5);
+}
+
+.pause-btn {
+    background-color: var(--hiit-work);
+    border-color: var(--hiit-work);
+    box-shadow: 0 0 12px rgba(255, 107, 53, 0.3);
+}
+
+.pause-btn:hover {
+    box-shadow: 0 0 20px rgba(255, 107, 53, 0.5);
+}
+
+.reset-btn {
+    background-color: var(--hiit-ready);
+    border-color: var(--hiit-ready);
+    box-shadow: 0 0 12px rgba(201, 181, 138, 0.3);
+}
+
+.reset-btn:hover {
+    box-shadow: 0 0 20px rgba(201, 181, 138, 0.5);
+}
+
+.settings-toggle {
+    text-align: center;
+    margin-top: 30px;
+}
+
+.settings-btn {
+    background-color: var(--hiit-surface);
+    color: var(--hiit-text-muted);
+    border: 1px solid var(--hiit-border);
+    border-radius: 8px;
+    width: 100%;
+    max-width: 350px;
+    height: 50px;
+    font-size: 24px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Oxanium', sans-serif;
+    margin: 0 auto;
+}
+
+.settings-btn:hover {
+    background-color: var(--hiit-surface-hover);
+}
+
+.settings {
+    background-color: var(--hiit-surface);
+    border-radius: 15px;
+    padding: 25px;
+    margin: 15px auto 0;
+    border: 1px solid var(--hiit-border);
+    max-width: 350px;
+}
+
+.setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.setting-row:last-child {
+    margin-bottom: 0;
+}
+
+.setting-label {
+    font-size: 18px;
+    color: var(--hiit-text-muted);
+}
+
+.setting-value {
+    font-size: 20px;
+    font-weight: bold;
+    min-width: 50px;
+    text-align: center;
+}
+
+.setting-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.setting-btn {
+    background-color: var(--hiit-surface);
+    color: var(--hiit-text);
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Oxanium', sans-serif;
+}
+
+.setting-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.presets {
+    background-color: var(--hiit-surface);
+    border-radius: 15px;
+    padding: 25px;
+    margin: 15px auto 0;
+    border: 1px solid var(--hiit-border);
+    max-width: 350px;
+}
+
+.presets .setting-controls {
+    gap: 15px;
+}
+
+#presets-select {
+    background-color: var(--hiit-surface);
+    color: var(--hiit-text);
+    border: 1px solid var(--hiit-border-light);
+    border-radius: 5px;
+    padding: 5px;
+    width: 120px;
+}
